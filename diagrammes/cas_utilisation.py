@@ -90,8 +90,8 @@ label((box.x0 + box.x1) / 2, box.y0 + 22, "Marketplace Canards : acheter un cana
 # Cas d'utilisation
 usecase("rechercher", 470, 120, "Rechercher un produit")
 usecase("fiche", 470, 200, "Consulter une fiche produit")
-usecase("compte", 470, 280, "Créer un compte")
-usecase("panier", 470, 380, "Gérer son panier")
+usecase("compte", 470, 290, "Créer un compte")
+usecase("panier", 470, 390, "Gérer son panier")
 usecase("commander", 470, 500, "Passer une commande")
 usecase("suivre", 470, 650, "Suivre ses commandes")
 usecase("reception", 470, 735, "Confirmer la réception")
@@ -100,34 +100,48 @@ usecase("stock", 720, 400, "Vérifier le stock", w=200)
 usecase("adresse_liv", 740, 580, "Choisir une adresse de livraison", w=220, h=60)
 usecase("payer", 760, 700, "Payer la commande", w=210)
 usecase("recues", 960, 120, "Consulter les commandes reçues")
-usecase("expedier", 960, 200, "Expédier une commande")
-usecase("retrait", 960, 280, "Préparer une commande pour le retrait", w=265, h=60)
-usecase("annuler", 960, 400, "Annuler une commande payée")
-usecase("rembourser", 1000, 560, "Rembourser le client", w=200)
-usecase("perte", 1085, 720, "Déclarer un colis perdu", w=220)
+usecase("expedier", 960, 195, "Expédier une commande")
+usecase("retrait", 960, 275, "Préparer une commande pour le retrait", w=265, h=60)
+usecase("remise", 960, 360, "Confirmer la remise au client")
+usecase("annuler", 960, 470, "Annuler une commande payée")
+usecase("rembourser", 960, 610, "Rembourser le client", w=210)
+usecase("perte", 1085, 750, "Déclarer un colis perdu", w=220)
 
-# Acteurs (le prestataire est un système externe, placé sous le système)
-actor("visiteur", 130, 210, "Visiteur")
-actor("client", 130, 640, "Client")
-actor("vendeur", 1320, 230, "Vendeur")
-actor("admin", 1320, 740, "Administrateur")
+# Acteurs. Internaute est l'acteur abstrait (nom en italique en UML) qui
+# regroupe ce que font le visiteur et le client. Le prestataire de paiement
+# est un système externe, placé sous le système.
+actor("internaute", 90, 175, "Internaute", "acteur abstrait")
+actor("visiteur", 190, 345, "Visiteur")
+actor("client", 130, 660, "Client")
+actor("vendeur", 1320, 240, "Vendeur")
+actor("admin", 1320, 770, "Administrateur")
 actor("prestataire", 840, 1060, "Prestataire de paiement", "système externe")
 
-for k in ("rechercher", "fiche", "compte"):
-    assoc("visiteur", k)
+for k in ("rechercher", "fiche"):
+    assoc("internaute", k)
+assoc("visiteur", "compte")
 for k in ("panier", "commander", "suivre", "reception", "adresses"):
     assoc("client", k)
-for k in ("recues", "expedier", "retrait", "annuler"):
+for k in ("recues", "expedier", "retrait", "remise", "annuler"):
     assoc("vendeur", k)
 assoc("admin", "perte")
 assoc("prestataire", "payer", from_head=True)
 assoc("prestataire", "rembourser", from_head=True)
 
-# Généralisation : un client est un visiteur authentifié
-tip = (130, 290)
-page.draw_line((130, 585), (tip[0], tip[1] + 15), color=BLACK, width=1.2)
-page.draw_polyline([tip, (tip[0] - 9, tip[1] + 15), (tip[0] + 9, tip[1] + 15), tip],
-                   color=BLACK, fill=(1, 1, 1), width=1.2, closePath=True)
+
+def generalization(start, tip):
+    """Trait plein terminé par un triangle creux pointant vers le parent."""
+    ang = math.atan2(tip[1] - start[1], tip[0] - start[0])
+    base = (tip[0] - 15 * math.cos(ang), tip[1] - 15 * math.sin(ang))
+    left = (base[0] + 9 * math.sin(ang), base[1] - 9 * math.cos(ang))
+    right = (base[0] - 9 * math.sin(ang), base[1] + 9 * math.cos(ang))
+    page.draw_line(start, base, color=BLACK, width=1.2)
+    page.draw_polyline([tip, left, right, tip], color=BLACK, fill=(1, 1, 1), width=1.2, closePath=True)
+
+
+# Généralisations : le visiteur et le client sont deux sortes d'internautes
+generalization((182, 290), (106, 258))
+generalization((126, 605), (82, 258))
 
 # Relations entre cas d'utilisation
 INCLUDE = "«include»"

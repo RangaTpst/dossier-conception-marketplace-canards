@@ -145,7 +145,8 @@ Axes d'amélioration pour un prochain atelier :
 
 ### 2.1 Diagramme de cas d'utilisation (UML)
 
-- **Généralisation :** le client est un visiteur authentifié. Il hérite donc des cas d'utilisation du visiteur.
+- **Généralisation :** Internaute est un acteur abstrait qui regroupe ce que font tous les utilisateurs du site (rechercher, consulter une fiche). Le visiteur et le client en héritent. Seul le visiteur crée un compte, et seul le client achète.
+- **Vendeur :** il consulte ses commandes, expédie, prépare un retrait, confirme la remise au client et peut annuler une commande payée.
 - **« include » :** passer une commande inclut toujours la vérification du stock et le paiement. Annuler une commande payée et déclarer un colis perdu incluent toujours le remboursement.
 - **« extend » :** le choix d'une adresse de livraison étend la commande, seulement en cas de livraison.
 - **Système externe :** le prestataire de paiement est un acteur.
