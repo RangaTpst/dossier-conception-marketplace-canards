@@ -9,7 +9,7 @@ Module Conception technique et fonctionnelle, M1 DFS, MyDigitalSchool.
 | Partie | Fichier |
 |---|---|
 | 1. Compte-rendu d'atelier | [dossier_conception.md, section 1](dossier_conception.md#1-compte-rendu-datelier) |
-| 2. User Stories priorisées (INVEST, MoSCoW, Story Map, DoR) | [dossier_conception.md, section 2](dossier_conception.md#2-user-stories-priorisées) |
+| 2. User Stories priorisées (cas d'utilisation, INVEST, MoSCoW, Story Map, DoR) | [dossier_conception.md, section 2](dossier_conception.md#2-user-stories-priorisées) |
 | 3. Modèle de données (MCD, MLD, MPD, contraintes, RGPD) | [dossier_conception.md, section 3](dossier_conception.md#3-modèle-de-données) |
 | 4. Contrat d'API (OpenAPI 3.0.3) | [openapi_marketplace_canards.yaml](openapi_marketplace_canards.yaml) |
 | 5. Plan de tests et Definition of Done | [dossier_conception.md, section 5](dossier_conception.md#5-plan-de-tests) |
@@ -24,11 +24,12 @@ Le dossier complet existe aussi en PDF : [dossier_conception.pdf](dossier_concep
 ├── dossier_conception.pdf           Export PDF du dossier
 ├── openapi_marketplace_canards.yaml Contrat d'API
 ├── api-doc.html                     Documentation HTML du contrat d'API
-├── diagrammes/                      Sources Mermaid (.mmd) et rendus (.png)
-│   ├── mcd                          MCD
-│   ├── mpd                          Modèle physique PostgreSQL
+├── diagrammes/                      Sources (.mmd, .py) et rendus (.png)
+│   ├── cas_utilisation              Diagramme de cas d'utilisation UML
 │   ├── activite_acheter             Diagramme d'activité UML
-│   └── etats_commande               Machine à états UML d'une commande
+│   ├── etats_commande               Machine à états UML d'une commande
+│   ├── mcd                          MCD
+│   └── mpd                          Modèle physique PostgreSQL
 └── sources/
     ├── fiche_client.png             Fiche de besoin du client
     └── tableau_atelier.png          Tableau de l'atelier
@@ -36,7 +37,8 @@ Le dossier complet existe aussi en PDF : [dossier_conception.pdf](dossier_concep
 
 ## Prérequis
 
-Node.js 18 ou plus récent. Les outils s'exécutent avec `npx`, sans installation globale.
+- Node.js 18 ou plus récent. Les outils s'exécutent avec `npx`, sans installation globale.
+- Python 3 avec PyMuPDF (`pip install pymupdf`), uniquement pour régénérer le diagramme de cas d'utilisation.
 
 ## Documentation de l'API
 
@@ -68,12 +70,18 @@ Le serveur écoute sur http://localhost:4010. Les routes s'appellent sans le pr�
 curl http://localhost:4010/products
 ```
 
-Les routes protégées attendent un en-tête `Authorization: Bearer <jeton>`.
+Les routes protégées attendent un en-tête `Authorization: Bearer <jeton>`. Les erreurs sont renvoyées au format `application/problem+json` (RFC 9457).
 
 ## Diagrammes
 
-Régénérer un diagramme après modification de sa source :
+Régénérer un diagramme Mermaid après modification de sa source :
 
 ```bash
 npx @mermaid-js/mermaid-cli -i diagrammes/mcd.mmd -o diagrammes/mcd.png -b white -s 2
+```
+
+Régénérer le diagramme de cas d'utilisation :
+
+```bash
+python diagrammes/cas_utilisation.py
 ```

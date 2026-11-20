@@ -1,35 +1,66 @@
-flowchart TD
-    I(( )):::initial --> A[Valider le panier]
-    A --> B{Client connecté ?}
-    B -- "[non]" --> B1[Rediriger vers la connexion ou l'inscription]:::err --> B
-    B -- "[oui]" --> C{Le panier contient-il un canard vivant ?}
-    C -- "[oui]" --> C1[Imposer le retrait chez le vendeur]
-    C -- "[non]" --> C2[Choisir la livraison ou le retrait]
-    C2 --> D{Livraison choisie ?}
-    D -- "[oui]" --> D1{Adresse en France valide ?}
-    D1 -- "[non]" --> D2[Afficher l'erreur d'adresse]:::err --> D1
-    D1 -- "[oui]" --> E
-    D -- "[non]" --> E
-    C1 --> E{Stock suffisant pour chaque article ?}
-    E -- "[non]" --> E1[Afficher les articles indisponibles]:::err --> F0((( ))):::final
-    E -- "[oui]" --> F[Créer la commande En attente de paiement et réserver le stock 30 min]
-    F --> G[Rediriger vers le prestataire de paiement]
-    G --> H{Paiement accepté ?}
-    H -- "[non]" --> H1{Délai de 30 min dépassé ?}
-    H1 -- "[non]" --> H2[Afficher le refus et proposer un nouvel essai]:::err --> G
-    H1 -- "[oui]" --> H3[Passer la commande à Expirée et libérer le stock]:::err --> F1((( ))):::final
-    H -- "[oui]" --> J[Passer la commande à Payée et notifier le vendeur]
-    J --> K{Le vendeur peut-il honorer la commande ?}
-    K -- "[non]" --> K1[Annuler la commande et rembourser le client]:::err --> F2((( ))):::final
-    K -- "[oui]" --> L{Mode de remise ?}
-    L -- "[livraison]" --> M[Expédier et saisir le numéro de suivi]
-    M --> N[Le client confirme la réception]
-    N --> P[Passer la commande à Livrée]
-    L -- "[retrait]" --> Q[Préparer la commande pour le retrait]
-    Q --> R[Le vendeur confirme la remise]
-    R --> S[Passer la commande à Retirée]
-    P --> F3((( ))):::final
-    S --> F3
+flowchart TB
+    subgraph Client["Client"]
+        I(( )):::initial
+        A1[Valider le panier]
+        A2[Choisir livraison ou retrait]
+        A3[Choisir une adresse en France]
+        A4[Relancer le paiement]
+    end
+    subgraph Systeme["Système"]
+        D1{" "}
+        A5[Fixer le mode à retrait]
+        D2{" "}
+        M1{" "}
+        D3{" "}
+        A6[Signaler les articles indisponibles]:::err
+        A7[Créer la commande et réserver le stock 30 min]
+        M2{" "}
+        A8[Rediriger vers le paiement]
+        D4{" "}
+        D5{" "}
+        A9[Expirer la commande et libérer le stock]:::err
+        A10[Passer la commande à Payée et notifier le vendeur]
+        D8{" "}
+        D9{" "}
+        M3{" "}
+        A14[Rembourser le client]:::err
+        A15[Passer à Livrée et verser au vendeur]
+        A17[Passer à Retirée et verser au vendeur]
+    end
+    subgraph Prestataire["Prestataire de paiement"]
+        P1[Traiter le paiement]
+    end
+    subgraph Vendeur["Vendeur"]
+        D6{" "}
+        A11[Annuler la commande]:::err
+        D7{" "}
+        A12[Expédier et saisir le suivi]
+        A16[Préparer pour le retrait]
+    end
+
+    I --> A1 --> D1
+    D1 -- "[panier avec canard vivant]" --> A5 --> M1
+    D1 -- "[aucun canard vivant]" --> A2 --> D2
+    D2 -- "[livraison]" --> A3 --> M1
+    D2 -- "[retrait]" --> M1
+    M1 --> D3
+    D3 -- "[stock insuffisant]" --> A6 --> F1((( ))):::final
+    D3 -- "[stock suffisant]" --> A7 --> M2
+    M2 --> A8 --> P1 --> D4
+    D4 -- "[paiement refusé]" --> D5
+    D5 -- "[moins de 30 min]" --> A4 --> M2
+    D5 -- "[30 min écoulées]" --> A9 --> F2((( ))):::final
+    D4 -- "[paiement accepté]" --> A10 --> D6
+    D6 -- "[commande impossible à honorer]" --> A11 --> M3
+    D6 -- "[commande honorable]" --> D7
+    D7 -- "[livraison]" --> A12 --> D8
+    D8 -- "[réception confirmée ou 14 jours écoulés]" --> A15 --> F3((( ))):::final
+    D8 -- "[colis déclaré perdu]" --> M3
+    D7 -- "[retrait]" --> A16 --> D9
+    D9 -- "[remise confirmée]" --> A17 --> F5((( ))):::final
+    D9 -- "[14 jours sans retrait]" --> M3
+    M3 --> A14 --> F4((( ))):::final
+
     classDef err fill:#ffd9dc,stroke:#c0392b,color:#000
     classDef initial fill:#000,stroke:#000
     classDef final fill:#000,stroke:#fff,stroke-width:2px
