@@ -1,44 +1,79 @@
-# Dossier de conception : Marketplace « Canards »
+# Marketplace Canards : dossier de conception
 
-Dossier de conception individuel du module **Conception technique et fonctionnelle** (M1 DFS, MyDigitalSchool), sur la fonctionnalité clé **« Acheter un canard »**.
+Dossier de conception de la fonctionnalité « Acheter un canard » d'une marketplace multi-vendeurs de canards.
 
-## Lire le dossier
-
-- **Version Markdown :** [dossier_conception.md](dossier_conception.md)
-- **Version PDF :** [dossier_conception.pdf](dossier_conception.pdf)
-- **Documentation de l'API :** [api-doc.html](api-doc.html). GitHub affiche le code source des fichiers HTML : télécharge le fichier, puis ouvre-le dans un navigateur. Il fonctionne sans connexion.
+Module Conception technique et fonctionnelle, M1 DFS, MyDigitalSchool.
 
 ## Contenu
 
-| Partie | Séance | Où la trouver |
-|---|---|---|
-| 1. Compte-rendu d'atelier | 1 | [dossier, section 1](dossier_conception.md#1-compte-rendu-datelier) |
-| 2. User Stories priorisées (INVEST, MoSCoW, Story Map, DoR) | 2 | [dossier, section 2](dossier_conception.md#2-user-stories-priorisées) |
-| 3. Modèle de données (MCD, MLD, MPD, contraintes, RGPD) | 3 | [dossier, section 3](dossier_conception.md#3-modèle-de-données) |
-| 4. Contrat d'API (OpenAPI 3) | 3 | [openapi_marketplace_canards.yaml](openapi_marketplace_canards.yaml), documentation lisible dans [api-doc.html](api-doc.html) |
-| 5. Plan de tests et Definition of Done | 4 | [dossier, section 5](dossier_conception.md#5-plan-de-tests) |
+| Partie | Fichier |
+|---|---|
+| 1. Compte-rendu d'atelier | [dossier_conception.md, section 1](dossier_conception.md#1-compte-rendu-datelier) |
+| 2. User Stories priorisées (INVEST, MoSCoW, Story Map, DoR) | [dossier_conception.md, section 2](dossier_conception.md#2-user-stories-priorisées) |
+| 3. Modèle de données (MCD, MLD, MPD, contraintes, RGPD) | [dossier_conception.md, section 3](dossier_conception.md#3-modèle-de-données) |
+| 4. Contrat d'API (OpenAPI 3.0.3) | [openapi_marketplace_canards.yaml](openapi_marketplace_canards.yaml) |
+| 5. Plan de tests et Definition of Done | [dossier_conception.md, section 5](dossier_conception.md#5-plan-de-tests) |
+
+Le dossier complet existe aussi en PDF : [dossier_conception.pdf](dossier_conception.pdf).
 
 ## Arborescence
 
 ```text
 .
-├── dossier_conception.md            Dossier complet (source)
+├── dossier_conception.md            Dossier de conception
 ├── dossier_conception.pdf           Export PDF du dossier
-├── openapi_marketplace_canards.yaml Contrat d'API OpenAPI 3.0.3
+├── openapi_marketplace_canards.yaml Contrat d'API
 ├── api-doc.html                     Documentation HTML du contrat d'API
-├── sources/
-│   ├── fiche_client.png             Fiche de besoin du client
-│   └── tableau_atelier.png          Capture du tableau d'atelier
-└── diagrammes/                      Schémas (source .mmd et rendu .png)
-    ├── mcd                          MCD Merise
-    ├── mpd                          Modèle physique PostgreSQL
-    ├── activite_acheter             Diagramme d'activité UML
-    └── etats_commande               Machine à états UML d'une commande
+├── diagrammes/                      Sources Mermaid (.mmd) et rendus (.png)
+│   ├── mcd                          MCD
+│   ├── mpd                          Modèle physique PostgreSQL
+│   ├── activite_acheter             Diagramme d'activité UML
+│   └── etats_commande               Machine à états UML d'une commande
+└── sources/
+    ├── fiche_client.png             Fiche de besoin du client
+    └── tableau_atelier.png          Tableau de l'atelier
 ```
 
-## Outils
+## Prérequis
 
-- **Diagrammes :** Mermaid.js. Pour les régénérer : `npx @mermaid-js/mermaid-cli -i diagrammes/mcd.mmd -o diagrammes/mcd.png`.
-- **Validation du contrat :** `npx @redocly/cli lint openapi_marketplace_canards.yaml`.
-- **Régénération de la documentation de l'API :** `npx @redocly/cli build-docs openapi_marketplace_canards.yaml -o api-doc.html`.
-- **Simulation de l'API :** `npx @stoplight/prism-cli mock openapi_marketplace_canards.yaml -p 4010`. L'API fictive répond sur http://localhost:4010, sans le préfixe `/api/v1`, par exemple http://localhost:4010/products.
+Node.js 18 ou plus récent. Les outils s'exécutent avec `npx`, sans installation globale.
+
+## Documentation de l'API
+
+Ouvrir `api-doc.html` dans un navigateur. GitHub affiche le source des fichiers HTML : le fichier doit être téléchargé ou le dépôt cloné.
+
+Régénérer la documentation après une modification du contrat :
+
+```bash
+npx @redocly/cli build-docs openapi_marketplace_canards.yaml -o api-doc.html
+```
+
+## Validation du contrat
+
+```bash
+npx @redocly/cli lint openapi_marketplace_canards.yaml
+```
+
+## API simulée
+
+Démarrer un serveur fictif qui répond selon le contrat :
+
+```bash
+npx @stoplight/prism-cli mock openapi_marketplace_canards.yaml -p 4010
+```
+
+Le serveur écoute sur http://localhost:4010. Les routes s'appellent sans le préfixe `/api/v1`, par exemple :
+
+```bash
+curl http://localhost:4010/products
+```
+
+Les routes protégées attendent un en-tête `Authorization: Bearer <jeton>`.
+
+## Diagrammes
+
+Régénérer un diagramme après modification de sa source :
+
+```bash
+npx @mermaid-js/mermaid-cli -i diagrammes/mcd.mmd -o diagrammes/mcd.png -b white -s 2
+```
