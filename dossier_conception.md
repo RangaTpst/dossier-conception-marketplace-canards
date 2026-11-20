@@ -561,3 +561,7 @@ Une User Story est terminée quand :
 - les exigences RGPD et d'accessibilité concernées sont vérifiées ;
 - la story est déployée en recette et validée par le Product Owner ;
 - la documentation (contrat d'API, README) est à jour.
+
+---
+
+<sub>Document structuré avec l'aide de l'IA.</sub>

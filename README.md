@@ -85,3 +85,7 @@ Régénérer le diagramme de cas d'utilisation :
 ```bash
 python diagrammes/cas_utilisation.py
 ```
+
+---
+
+<sub>Dossier structuré avec l'aide de l'IA.</sub>
