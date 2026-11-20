@@ -39,7 +39,7 @@ Le client veut une marketplace multi-vendeurs spécialisée dans la vente de can
 | Contraintes | Budget de 600 € négociable, mise en ligne début octobre, échéance au 10 octobre |
 | Contrainte légale | Conformité RGPD. Le client la jugeait contraignante (refus du bandeau de cookies) : elle lui a été rappelée comme une obligation |
 
-Format : atelier d'expression des besoins sur un tableau blanc collaboratif, utilisé à la place d'un Event Storming. Le tableau regroupe les demandes du client, leurs reformulations, les fonctionnalités qui en découlent et les questions posées. Il est découpé en deux zones, MVP et V2.
+Format : atelier d'expression des besoins sur un tableau blanc collaboratif, utilisé à la place d'un Event Storming. Chaque colonne du tableau regroupe un thème : supports, budget et échéance, administration, livraison, paiement, langues, référencement, expérience utilisateur, RGPD et cookies, confort. Dans une colonne se suivent la demande du client, sa reformulation, les fonctionnalités qui en découlent et les questions posées. La couleur d'un post-it indique son auteur, pas une catégorie. Le tableau est découpé en deux zones, MVP et V2.
 
 Contributeurs du tableau : Julien Demettre, Paul-Emile, Pierre Gaillard, Nicolas Rouille.
 
@@ -131,12 +131,12 @@ L'atelier n'a pas tranché les points suivants. Ces choix sont les miens : ils p
 
 | Geste | Exemple dans l'atelier | Résultat |
 |---|---|---|
-| Recueillir la parole brute du client | Post-its bleus : « pas de bar de cookie, ça fait fuir les gens », « mon neveu vérifiera le code » | Les attentes réelles sont visibles, même celles qui ne seront pas retenues. |
-| Reformuler | Post-its verts : « 35 langues » devient « FR/EN », « 10 M€ par mois » devient « améliorer le rendement » | Tout le monde emploie le même vocabulaire, et l'ambition est ramenée à un périmètre réaliste. |
-| Questionner sans trancher à la place du client | Post-its violets : budget, échéance, canards vivants, flux financier | Les zones floues deviennent des Hot Spots, sans bloquer la séance. |
-| Recadrer et prioriser | Post-its barrés, zones MVP et V2 | Les demandes hors périmètre sont reportées en V2, pas refusées. |
+| Recueillir la parole brute du client | Colonne RGPD et cookies : « pas de bar de cookie, ça fait fuir les gens ». Colonne administration : « mon neveu vérifiera le code » | Les attentes réelles sont visibles, même celles qui ne seront pas retenues. |
+| Reformuler | Colonne langues : « 35 langues » devient « FR/EN ». Colonne paiement : « 10 M€ par mois » devient « améliorer le rendement » | Tout le monde emploie le même vocabulaire, et l'ambition est ramenée à un périmètre réaliste. |
+| Questionner sans trancher à la place du client | Mes questions, placées dans les colonnes concernées : budget, échéance, canards vivants, flux financier | Les zones floues deviennent des Hot Spots, sans bloquer la séance. |
+| Organiser, recadrer et prioriser | Une colonne par thème, post-its barrés, zones MVP et V2 | Les demandes hors périmètre sont reportées en V2, pas refusées. |
 
-Mon rôle : j'ai posé les questions de clarification (post-its violets). Elles portent sur les points les plus risqués pour la conception : le budget face au périmètre, l'échéance, la responsabilité sur les animaux vivants et le circuit de l'argent.
+Mon rôle : j'ai posé les questions de clarification (mes post-its, signés nicolas.rouille). Elles portent sur les points les plus risqués pour la conception : le budget face au périmètre, l'échéance, la responsabilité sur les animaux vivants et le circuit de l'argent.
 
 Axes d'amélioration pour un prochain atelier :
 
