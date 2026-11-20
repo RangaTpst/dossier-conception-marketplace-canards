@@ -37,7 +37,7 @@ Le client veut une marketplace multi-vendeurs spécialisée dans la vente de can
 | Objectif | Améliorer le rendement de l'entreprise |
 | Supports | Site web, application mobile |
 | Contraintes | Budget de 600 € négociable, mise en ligne début octobre, échéance au 10 octobre |
-| Exigence | Conformité RGPD |
+| Contrainte légale | Conformité RGPD. Le client la jugeait contraignante (refus du bandeau de cookies) : elle lui a été rappelée comme une obligation |
 
 Format : atelier d'expression des besoins sur un tableau blanc collaboratif, utilisé à la place d'un Event Storming. Le tableau regroupe les demandes du client, leurs reformulations, les fonctionnalités qui en découlent et les questions posées. Il est découpé en deux zones, MVP et V2.
 
@@ -78,7 +78,7 @@ Ce tableau ne reprend que ce qui figure sur le tableau de l'atelier.
 | HS1 | Jusqu'où livre-t-on ? La fiche dit « France et étranger », le tableau écarte l'Europe et le monde. | Fiche et tableau | Choix de conception CC1 |
 | HS2 | Qui détient un canard vivant avant la livraison, et qui est responsable en cas de perte ? | Tableau | Choix de conception CC2 |
 | HS3 | L'argent passe-t-il par la plateforme ou va-t-il directement au vendeur ? | Tableau | Choix de conception CC3 |
-| HS4 | Le client refuse le bandeau de cookies, mais exige la conformité RGPD. | Tableau | Choix de conception CC4 |
+| HS4 | Le client refuse le bandeau de cookies, jugé gênant, et veut récupérer les informations des visiteurs, alors que le RGPD s'impose à lui. | Tableau | Choix de conception CC4 |
 | HS5 | Le budget de 600 € couvre-t-il la réalisation, ou seulement les licences et l'hébergement ? | Tableau | Question ouverte au client |
 | HS6 | Quel événement fixe l'échéance du 10 octobre ? | Tableau | Question ouverte au client |
 | HS7 | Les chèques-vacances sont-ils acceptables sur une marketplace ? | Fiche | Choix de conception CC6 |

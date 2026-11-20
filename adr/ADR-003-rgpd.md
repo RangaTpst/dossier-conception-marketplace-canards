@@ -6,7 +6,7 @@
 
 ## 1. Contexte et Problématique
 
-Le client exige la conformité RGPD, mais refuse le bandeau de cookies (« ça fait fuir les gens »). La plateforme traite des données personnelles (nom, e-mail, téléphone, adresses) et des paiements. Elle doit aussi conserver les pièces comptables, même après la suppression d'un compte.
+Le RGPD s'impose à la plateforme. En atelier, le client refusait le bandeau de cookies (« ça fait fuir les gens ») et voulait récupérer les informations des visiteurs : il a fallu lui rappeler que ces règles sont obligatoires. La plateforme traite des données personnelles (nom, e-mail, téléphone, adresses) et des paiements. Elle doit aussi conserver les pièces comptables, même après la suppression d'un compte.
 
 ## 2. Options Envisagées
 
