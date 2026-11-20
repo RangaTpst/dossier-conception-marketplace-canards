@@ -8,7 +8,7 @@ import pathlib
 
 import pymupdf
 
-W, H = 1440, 1160
+W, H = 1510, 1290
 BLACK = (0, 0, 0)
 UC_FILL = (0.91, 0.94, 1.0)
 UC_STROKE = (0.18, 0.37, 0.70)
@@ -83,7 +83,7 @@ def dependency(src, dst, stereo):
 
 
 # Limite du système
-box = pymupdf.Rect(270, 40, 1215, 960)
+box = pymupdf.Rect(270, 40, 1275, 1080)
 page.draw_rect(box, color=BLACK, width=1.4)
 label((box.x0 + box.x1) / 2, box.y0 + 22, "Marketplace Canards : acheter un canard", size=14, font="hebo")
 
@@ -96,16 +96,22 @@ usecase("commander", 470, 500, "Passer une commande")
 usecase("suivre", 470, 650, "Suivre ses commandes")
 usecase("reception", 470, 735, "Confirmer la réception")
 usecase("adresses", 470, 850, "Gérer ses adresses")
-usecase("stock", 720, 400, "Vérifier le stock", w=200)
-usecase("adresse_liv", 740, 580, "Choisir une adresse de livraison", w=220, h=60)
-usecase("payer", 760, 700, "Payer la commande", w=210)
-usecase("recues", 960, 120, "Consulter les commandes reçues")
-usecase("expedier", 960, 195, "Expédier une commande")
-usecase("retrait", 960, 275, "Préparer une commande pour le retrait", w=265, h=60)
-usecase("remise", 960, 360, "Confirmer la remise au client")
-usecase("annuler", 960, 470, "Annuler une commande payée")
-usecase("rembourser", 960, 610, "Rembourser le client", w=210)
-usecase("perte", 1085, 750, "Déclarer un colis perdu", w=220)
+usecase("stock", 740, 380, "Vérifier le stock", w=200)
+usecase("adresse_liv", 740, 560, "Choisir une adresse de livraison", w=220, h=60)
+usecase("payer", 740, 700, "Payer la commande", w=210)
+usecase("rembourser", 800, 880, "Rembourser le client", w=200)
+usecase("boutique", 1080, 120, "Ouvrir sa boutique")
+usecase("publier", 1040, 190, "Publier un produit")
+usecase("recues", 1040, 260, "Consulter les commandes reçues")
+usecase("expedier", 1040, 330, "Expédier une commande")
+usecase("retrait", 1040, 405, "Préparer un retrait", w=200)
+usecase("remise", 1040, 480, "Confirmer la remise au client", w=240)
+usecase("annuler", 1100, 580, "Annuler une commande payée")
+usecase("valider", 1130, 700, "Valider une boutique", w=230)
+usecase("moderer", 1100, 780, "Modérer un produit", w=230)
+usecase("categories", 1100, 860, "Gérer les catégories et la TVA", w=230)
+usecase("perte", 1100, 940, "Déclarer un colis perdu", w=230)
+usecase("tableau", 1130, 1020, "Consulter le tableau de bord", w=230)
 
 # Acteurs. Internaute est l'acteur abstrait (nom en italique en UML) qui
 # regroupe ce que font le visiteur et le client. Le prestataire de paiement
@@ -113,18 +119,19 @@ usecase("perte", 1085, 750, "Déclarer un colis perdu", w=220)
 actor("internaute", 90, 175, "Internaute", "acteur abstrait")
 actor("visiteur", 190, 345, "Visiteur")
 actor("client", 130, 660, "Client")
-actor("vendeur", 1320, 240, "Vendeur")
-actor("admin", 1320, 770, "Administrateur")
-actor("prestataire", 840, 1060, "Prestataire de paiement", "système externe")
+actor("vendeur", 1410, 300, "Vendeur")
+actor("admin", 1410, 870, "Administrateur")
+actor("prestataire", 560, 1190, "Prestataire de paiement", "système externe")
 
 for k in ("rechercher", "fiche"):
     assoc("internaute", k)
 assoc("visiteur", "compte")
 for k in ("panier", "commander", "suivre", "reception", "adresses"):
     assoc("client", k)
-for k in ("recues", "expedier", "retrait", "remise", "annuler"):
+for k in ("boutique", "publier", "recues", "expedier", "retrait", "remise", "annuler"):
     assoc("vendeur", k)
-assoc("admin", "perte")
+for k in ("valider", "moderer", "categories", "perte", "tableau"):
+    assoc("admin", k)
 assoc("prestataire", "payer", from_head=True)
 assoc("prestataire", "rembourser", from_head=True)
 

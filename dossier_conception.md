@@ -108,7 +108,8 @@ L'atelier n'a pas tranché les points suivants. Ces choix sont les miens : ils p
 | Visiteur | Personne qui consulte le site sans être connectée. |
 | Client | Visiteur authentifié qui achète des produits. |
 | Vendeur | Utilisateur dont la boutique a été validée par l'administrateur et qui met des produits en vente. |
-| Administrateur | Membre de l'équipe de la plateforme. Il gère les catégories, valide les vendeurs, modère les produits et traite les colis perdus. |
+| Administrateur | Membre de l'équipe de la plateforme. Il gère les catégories, valide les boutiques, modère les produits, traite les colis perdus et suit l'activité. |
+| Boutique | Espace de vente ouvert par un utilisateur. Elle doit être validée par l'administrateur avant toute publication de produit. |
 | Produit | Article mis en vente par un vendeur. Sa nature est « vivant » ou « objet ». |
 | Canard vivant | Produit de nature vivante, remis en main propre chez le vendeur. |
 | Canard en plastique | Produit de nature objet, qui peut être expédié. |
@@ -146,7 +147,8 @@ Axes d'amélioration pour un prochain atelier :
 ### 2.1 Diagramme de cas d'utilisation (UML)
 
 - **Généralisation :** Internaute est un acteur abstrait qui regroupe ce que font tous les utilisateurs du site (rechercher, consulter une fiche). Le visiteur et le client en héritent. Seul le visiteur crée un compte, et seul le client achète.
-- **Vendeur :** il consulte ses commandes, expédie, prépare un retrait, confirme la remise au client et peut annuler une commande payée.
+- **Vendeur :** il ouvre sa boutique et publie ses produits. Il consulte ses commandes, expédie, prépare un retrait, confirme la remise au client et peut annuler une commande payée.
+- **Administrateur :** il valide les boutiques, modère les produits, gère les catégories et leur taux de TVA, déclare les colis perdus et consulte le tableau de bord. Ces actions conditionnent l'achat : sans boutique validée, produit modéré ni catégorie, il n'y a rien à acheter.
 - **« include » :** passer une commande inclut toujours la vérification du stock et le paiement. Annuler une commande payée et déclarer un colis perdu incluent toujours le remboursement.
 - **« extend » :** le choix d'une adresse de livraison étend la commande, seulement en cas de livraison.
 - **Système externe :** le prestataire de paiement est un acteur.
@@ -155,12 +157,13 @@ Axes d'amélioration pour un prochain atelier :
 
 ### 2.2 Épine dorsale de la fonctionnalité clé
 
-1. Rechercher
-2. Consulter la fiche
-3. Constituer le panier
-4. Commander et payer
-5. Préparer et expédier (vendeur)
-6. Recevoir
+1. Mettre en vente (vendeur et administrateur)
+2. Rechercher
+3. Consulter la fiche
+4. Constituer le panier
+5. Commander et payer
+6. Préparer et expédier (vendeur)
+7. Recevoir
 
 ### 2.3 Backlog
 
@@ -190,6 +193,12 @@ Estimations en Story Points (suite de Fibonacci). Les stories Won't ne sont pas 
 | US20 | En tant que client, je veux me connecter avec mon compte Tinder, afin de ne pas créer de mot de passe. | Won't (V2) | |
 | US21 | En tant que client, je veux payer un canard à plusieurs, afin de partager le prix avec des amis. | Won't | |
 | US22 | En tant qu'administrateur, je veux déclarer un colis perdu, afin que le client soit remboursé. | Must | 2 |
+| US23 | En tant qu'utilisateur, je veux ouvrir ma boutique (nom, SIRET facultatif, tarif de livraison, ville de retrait), afin de vendre mes canards sur la plateforme. | Must | 3 |
+| US24 | En tant qu'administrateur, je veux valider ou refuser une boutique, afin que seuls des vendeurs vérifiés vendent sur la plateforme. | Must | 2 |
+| US25 | En tant que vendeur, je veux publier un produit (titre, description, nature, catégorie, prix, stock), afin de le mettre en vente. | Must | 5 |
+| US26 | En tant qu'administrateur, je veux modérer un produit avant sa publication, afin d'écarter les annonces non conformes. | Must | 3 |
+| US27 | En tant qu'administrateur, je veux gérer les catégories et leur taux de TVA, afin d'éviter les doublons et d'appliquer la bonne TVA. | Must | 2 |
+| US28 | En tant qu'administrateur, je veux consulter un tableau de bord des commandes, des clients et des vendeurs, afin de suivre l'activité de la plateforme. | Should | 5 |
 
 ### 2.4 Vérification INVEST des stories clés
 
@@ -219,6 +228,7 @@ Estimations en Story Points (suite de Fibonacci). Les stories Won't ne sont pas 
 | RG11 | Une commande prête au retrait et non retirée sous 14 jours est annulée, remboursée, et son stock est rendu. |
 | RG12 | Un colis déclaré perdu par l'administrateur entraîne l'annulation et le remboursement de la commande. |
 | RG13 | Une création de commande rejouée avec la même clé d'idempotence ne crée pas de seconde commande. |
+| RG14 | Seul un vendeur dont la boutique est validée peut publier un produit. Un produit publié attend la modération avant d'être visible. |
 
 ### 2.6 Scénarios Gherkin de la story la plus complexe : US07
 
@@ -268,15 +278,17 @@ Le diagramme est découpé en quatre couloirs (Client, Système, Prestataire de 
 
 ### 2.8 Story Map
 
-| Épine dorsale | Rechercher | Consulter | Panier | Commander et payer | Préparer et expédier | Recevoir |
-|---|---|---|---|---|---|---|
-| Release 1 (MVP) : Must | US01 Recherche<br>US02 Filtres | US03 Fiche produit | US04 Compte<br>US05 Ajout au panier | US06 Mode de remise<br>US07 Paiement CB | US09 Commandes reçues<br>US10 Expédition ou retrait<br>US13 Annulation et remboursement | US11 Suivi<br>US12 Confirmation de réception<br>US22 Colis perdu |
-| Release 2 : Should | | | | US08 E-mail de confirmation<br>US17 International | US15 Assurance | US14 E-mail d'expédition |
-| Plus tard : Could | | US16 Partage social | | | | |
+| Épine dorsale | Mettre en vente | Rechercher | Consulter | Panier | Commander et payer | Préparer et expédier | Recevoir |
+|---|---|---|---|---|---|---|---|
+| Release 1 (MVP) : Must | US23 Boutique<br>US24 Validation<br>US27 Catégories<br>US25 Publication<br>US26 Modération | US01 Recherche<br>US02 Filtres | US03 Fiche produit | US04 Compte<br>US05 Ajout au panier | US06 Mode de remise<br>US07 Paiement CB | US09 Commandes reçues<br>US10 Expédition ou retrait<br>US13 Annulation et remboursement | US11 Suivi<br>US12 Confirmation de réception<br>US22 Colis perdu |
+| Release 2 : Should | | | | | US08 E-mail de confirmation<br>US17 International | US15 Assurance | US14 E-mail d'expédition |
+| Plus tard : Could | | | US16 Partage social | | | | |
+
+Hors parcours d'achat : US28 tableau de bord d'administration (Should, Release 2). Ses indicateurs restent à définir avec le client (HS10).
 
 Won't : US18 multi-vendeurs (V2), US19 chèques-vacances, US20 connexion Tinder (V2), US21 paiement à plusieurs.
 
-Le MVP couvre tout le parcours d'achat avec les seules stories sans lesquelles on ne peut pas vendre, ou pas légalement (paiement, remboursement). Il représente 43 points. Les autres stories ont une solution de repli : le statut de la commande reste visible dans le compte client, et la livraison se limite à la France.
+Le MVP couvre tout le parcours, de la mise en vente à la réception, avec les seules stories sans lesquelles on ne peut pas vendre, ou pas légalement (paiement, remboursement). Il compte 18 stories et 58 points. Les autres stories ont une solution de repli : le statut de la commande reste visible dans le compte client, et la livraison se limite à la France.
 
 ### 2.9 Definition of Ready
 
@@ -380,7 +392,7 @@ Le MPD ajoute au MLD trois dénormalisations et une colonne technique :
 | Table | Contraintes |
 |---|---|
 | utilisateurs | `email` unique et non nul, `role` parmi CLIENT, VENDEUR ou ADMIN, `telephone` facultatif, `mot_de_passe` stocké haché (bcrypt) |
-| vendeurs | `id_utilisateur` unique, `statut_vendeur` parmi PENDING, APPROVED ou SUSPENDED, `tarif_livraison >= 0`, `siret` de 14 chiffres s'il est renseigné |
+| vendeurs | `id_utilisateur` unique, `statut_vendeur` parmi PENDING, APPROVED, REJECTED ou SUSPENDED, `tarif_livraison >= 0`, `siret` de 14 chiffres s'il est renseigné |
 | categories | `nom_categorie` unique, `0 <= taux_tva < 1` |
 | produits | `prix_ttc > 0`, `stock >= 0`, `nature` parmi LIVE ou OBJECT, `statut_moderation` parmi PENDING_REVIEW, PUBLISHED ou REJECTED |
 | paniers | `id_utilisateur` unique |
@@ -429,7 +441,7 @@ DELIVERED, COLLECTED, CANCELLED et EXPIRED sont des états finaux.
 | NF5 | Aucun traceur soumis à consentement en MVP (CC4). | Audit des cookies |
 | NF6 | Droit à l'effacement : le compte est anonymisé (nom, e-mail, téléphone, adresses) et les commandes sont conservées pour la comptabilité. | Test T24 |
 | NF7 | Les comptes inactifs depuis 3 ans sont purgés (CC10). Les pièces comptables sont conservées 10 ans. | Tâche planifiée testée |
-| NF8 | Un client ne voit que ses commandes et ses adresses, et un vendeur que les commandes de sa boutique. | Tests T20, T21, T32, T33 |
+| NF8 | Un client ne voit que ses commandes et ses adresses, un vendeur que les commandes de sa boutique, et seules les routes d'administration exigent le rôle ADMIN. | Tests T20, T21, T32, T33, T36 |
 
 #### Performance et accessibilité
 
@@ -441,7 +453,7 @@ DELIVERED, COLLECTED, CANCELLED et EXPIRED sont des états finaux.
 
 ## 4. Contrat d'API
 
-Le contrat est dans [openapi_marketplace_canards.yaml](openapi_marketplace_canards.yaml) (OpenAPI 3.0.3, 23 opérations). Il passe la validation Redocly CLI sans erreur, et sa documentation HTML est dans [api-doc.html](api-doc.html).
+Le contrat est dans [openapi_marketplace_canards.yaml](openapi_marketplace_canards.yaml) (OpenAPI 3.0.3, 29 opérations). Il passe la validation Redocly CLI sans erreur, et sa documentation HTML est dans [api-doc.html](api-doc.html).
 
 | Méthode et route | Rôle requis | Usage | US | Codes d'erreur |
 |---|---|---|---|---|
@@ -468,6 +480,12 @@ Le contrat est dans [openapi_marketplace_canards.yaml](openapi_marketplace_canar
 | `POST /seller/orders/{orderId}/collected` | VENDEUR de la commande | Confirmer la remise | US10 | 401, 403, 404, 409 |
 | `POST /seller/orders/{orderId}/cancel` | VENDEUR de la commande | Annuler et rembourser | US13 | 400, 401, 403, 404, 409 |
 | `POST /admin/orders/{orderId}/declare-lost` | ADMIN | Déclarer un colis perdu | US22 | 401, 403, 404, 409 |
+| `POST /seller/shop` | CLIENT | Ouvrir sa boutique | US23 | 400, 401, 409 (boutique existante) |
+| `POST /seller/products` | VENDEUR à boutique validée | Publier un produit | US25 | 400, 401, 403 (boutique non validée), 404 (catégorie) |
+| `POST /admin/sellers/{sellerId}/review` | ADMIN | Valider ou refuser une boutique | US24 | 400, 401, 403, 404, 409 |
+| `POST /admin/products/{productId}/review` | ADMIN | Publier ou refuser un produit | US26 | 400, 401, 403, 404, 409 |
+| `POST /admin/categories` | ADMIN | Créer une catégorie | US27 | 400, 401, 403, 409 (nom existant) |
+| `PUT /admin/categories/{categoryId}` | ADMIN | Modifier une catégorie et son taux de TVA | US27 | 400, 401, 403, 404, 409 |
 
 Conventions :
 
@@ -475,7 +493,8 @@ Conventions :
 - les montants sont des chaînes décimales en euros TTC (`"24.90"`), calculées par le serveur, pour éviter les erreurs d'arrondi des nombres flottants ;
 - `POST /orders` exige un en-tête `Idempotency-Key` (RG13) ;
 - 409 signale une transition refusée par la machine à états (RG8), et 403 l'accès à la ressource d'un autre utilisateur ou un rôle insuffisant ;
-- les transitions automatiques (expiration, confirmation après 14 jours, retrait non effectué) sont exécutées par une tâche planifiée du serveur et n'ont pas de route.
+- les transitions automatiques (expiration, confirmation après 14 jours, retrait non effectué) sont exécutées par une tâche planifiée du serveur et n'ont pas de route ;
+- le tableau de bord (US28) est prévu en Release 2 : ses routes seront ajoutées quand ses indicateurs seront définis (HS10).
 
 ## 5. Plan de tests
 
@@ -520,6 +539,13 @@ Niveaux :
 | T31 | US07, RG13 | Cas limite | I | Panier valide | Deux `POST /orders` avec la même `Idempotency-Key` | Une seule commande, la seconde réponse renvoie la même (200) |
 | T32 | NF8 | Sécurité | I | Client connecté | `GET /seller/orders` | 403 |
 | T33 | US06, RG4 | Sécurité | I | Adresse appartenant au client B | Le client A appelle `POST /orders` avec cette adresse | 404 |
+| T34 | US23 | Nominal | I | Client connecté sans boutique | `POST /seller/shop` | 201, boutique au statut PENDING |
+| T35 | US23 | Erreur | I | Client possédant déjà une boutique | `POST /seller/shop` | 409 |
+| T36 | US24, NF8 | Sécurité | I | Client connecté | `POST /admin/sellers/{id}/review` | 403 |
+| T37 | US25, RG14 | Erreur | I | Vendeur dont la boutique est PENDING | `POST /seller/products` | 403 |
+| T38 | US25, RG14 | Nominal | I | Vendeur dont la boutique est APPROVED | `POST /seller/products` | 201, produit PENDING_REVIEW, absent de la recherche |
+| T39 | US26, RG2 | Nominal | I | Produit PENDING_REVIEW | L'administrateur le publie | Produit PUBLISHED, visible dans la recherche |
+| T40 | US27 | Erreur | I | Catégorie « Canards vivants » existante | `POST /admin/categories` avec le même nom | 409 |
 
 ### Definition of Done
 

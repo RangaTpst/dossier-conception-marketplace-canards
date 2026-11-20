@@ -646,6 +646,251 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/InvalidTransition'
+  /seller/shop:
+    post:
+      tags: [Vendeur]
+      summary: Ouvrir sa boutique (US23)
+      description: >
+        Rôle requis : CLIENT. La boutique est créée au statut PENDING. Le
+        rôle VENDEUR est accordé quand l'administrateur la valide.
+      operationId: openShop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShopRequest'
+      responses:
+        '201':
+          description: Boutique créée, en attente de validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shop'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: L'utilisateur possède déjà une boutique
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /seller/products:
+    post:
+      tags: [Vendeur]
+      summary: Publier un produit (US25)
+      description: >
+        Rôle requis : VENDEUR dont la boutique est APPROVED (RG14). Le produit
+        est créé au statut PENDING_REVIEW et n'apparaît pas dans la recherche
+        avant sa modération.
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Produit créé, en attente de modération
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Boutique non validée ou rôle insuffisant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                code: SHOP_NOT_APPROVED
+                detail: La boutique doit être validée avant de publier un produit.
+        '404':
+          description: Catégorie inconnue
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /admin/sellers/{sellerId}/review:
+    post:
+      tags: [Administration]
+      summary: Valider ou refuser une boutique (US24)
+      description: "Rôle requis : ADMIN. Seule une boutique PENDING peut être traitée."
+      operationId: reviewSeller
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+                reason:
+                  type: string
+                  maxLength: 300
+      responses:
+        '200':
+          description: Boutique traitée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shop'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Boutique déjà traitée
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /admin/products/{productId}/review:
+    post:
+      tags: [Administration]
+      summary: Publier ou refuser un produit (US26)
+      description: "Rôle requis : ADMIN. Seul un produit PENDING_REVIEW peut être modéré."
+      operationId: reviewProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [PUBLISHED, REJECTED]
+                reason:
+                  type: string
+                  maxLength: 300
+      responses:
+        '200':
+          description: Produit modéré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Produit déjà modéré
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /admin/categories:
+    post:
+      tags: [Administration]
+      summary: Créer une catégorie (US27)
+      description: "Rôle requis : ADMIN. Le nom d'une catégorie est unique."
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: Catégorie créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Une catégorie porte déjà ce nom
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                code: CATEGORY_NAME_TAKEN
+                detail: Une catégorie porte déjà ce nom.
+  /admin/categories/{categoryId}:
+    put:
+      tags: [Administration]
+      summary: Modifier une catégorie et son taux de TVA (US27)
+      description: >
+        Rôle requis : ADMIN. Le nouveau taux s'applique aux commandes futures :
+        les commandes passées gardent le taux figé à l'achat (RG9).
+      operationId: updateCategory
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '200':
+          description: Catégorie modifiée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Une autre catégorie porte déjà ce nom
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 security:
   - bearerAuth: []
 components:
@@ -790,7 +1035,7 @@ components:
       enum: [DELIVERY, PICKUP]
     Category:
       type: object
-      required: [id, name]
+      required: [id, name, vatRate]
       properties:
         id:
           type: string
@@ -798,6 +1043,73 @@ components:
         name:
           type: string
           maxLength: 50
+        vatRate:
+          $ref: '#/components/schemas/VatRate'
+    CategoryInput:
+      type: object
+      required: [name, vatRate]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        vatRate:
+          $ref: '#/components/schemas/VatRate'
+    CreateShopRequest:
+      type: object
+      required: [shopName, shippingFee, pickupCity]
+      properties:
+        shopName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        siret:
+          type: string
+          description: Facultatif, 14 chiffres
+          pattern: '^[0-9]{14}$'
+        shippingFee:
+          $ref: '#/components/schemas/Amount'
+        pickupCity:
+          type: string
+          maxLength: 100
+    Shop:
+      type: object
+      required: [id, shopName, status, shippingFee, pickupCity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shopName:
+          type: string
+        siret:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED, SUSPENDED]
+        shippingFee:
+          $ref: '#/components/schemas/Amount'
+        pickupCity:
+          type: string
+    CreateProductRequest:
+      type: object
+      required: [title, nature, categoryId, priceTtc, stock]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+        nature:
+          $ref: '#/components/schemas/ProductNature'
+        categoryId:
+          type: string
+          format: uuid
+        priceTtc:
+          $ref: '#/components/schemas/Amount'
+        stock:
+          type: integer
+          minimum: 0
     SellerSummary:
       type: object
       required: [id, shopName, pickupCity, shippingFee]
@@ -832,6 +1144,10 @@ components:
         stock:
           type: integer
           minimum: 0
+        moderationStatus:
+          type: string
+          enum: [PENDING_REVIEW, PUBLISHED, REJECTED]
+          description: Renvoyé au vendeur et à l'administrateur
         category:
           $ref: '#/components/schemas/Category'
         seller:
