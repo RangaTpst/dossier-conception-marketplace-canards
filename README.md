@@ -12,7 +12,8 @@ Module Conception technique et fonctionnelle, M1 DFS, MyDigitalSchool.
 | 2. User Stories priorisées (cas d'utilisation, INVEST, MoSCoW, Story Map, DoR) | [dossier_conception.md, section 2](dossier_conception.md#2-user-stories-priorisées) |
 | 3. Modèle de données (MCD, MLD, MPD, contraintes, RGPD) | [dossier_conception.md, section 3](dossier_conception.md#3-modèle-de-données) |
 | 4. Contrat d'API (OpenAPI 3.0.3) | [openapi_marketplace_canards.yaml](openapi_marketplace_canards.yaml) |
-| 5. Plan de tests et Definition of Done | [dossier_conception.md, section 5](dossier_conception.md#5-plan-de-tests) |
+| 5. Plan de tests de recette et Definition of Done | [dossier_conception.md, section 5](dossier_conception.md#5-plan-de-tests) |
+| Décisions d'architecture (ADR) | [adr/](adr/) |
 
 Le dossier complet existe aussi en PDF : [dossier_conception.pdf](dossier_conception.pdf).
 
@@ -24,6 +25,7 @@ Le dossier complet existe aussi en PDF : [dossier_conception.pdf](dossier_concep
 ├── dossier_conception.pdf           Export PDF du dossier
 ├── openapi_marketplace_canards.yaml Contrat d'API
 ├── api-doc.html                     Documentation HTML du contrat d'API
+├── adr/                             Décisions d'architecture (format MADR)
 ├── diagrammes/                      Sources (.mmd, .py) et rendus (.png)
 │   ├── cas_utilisation              Diagramme de cas d'utilisation UML
 │   ├── activite_acheter             Diagramme d'activité UML

@@ -22,6 +22,8 @@ Annexes :
 4. Contrat d'API
 5. Plan de tests
 
+Annexe : décisions d'architecture (ADR)
+
 ## 1. Compte-rendu d'atelier
 
 ### 1.1 Contexte et objectifs métier
@@ -209,7 +211,7 @@ Estimations en Story Points (suite de Fibonacci). Les stories Won't ne sont pas 
 | Valeur | Préparer son achat | Recevoir comme on le souhaite | Achat confirmé | Client informé | Client remboursé |
 | Estimable | 3 points | 5 points | 8 points | 3 points | 5 points |
 | Small | Oui | Oui | Oui, webhook inclus | Oui | Oui |
-| Testable | T05 à T08 | T09 à T11, T33 | T12 à T16, T31 | T17, T18, T28, T29 | T19 |
+| Testable | TEST_US05_001 à 004 | TEST_US06_001 à 005 | TEST_US07_001 à 007 | TEST_US10_001 à 004 | TEST_US13_001 |
 
 ### 2.5 Règles de gestion
 
@@ -302,7 +304,8 @@ Une User Story entre en sprint quand :
 - son impact sur le modèle de données est identifié (tables et colonnes) ;
 - les routes d'API concernées existent dans le contrat OpenAPI ;
 - ses dépendances avec d'autres stories sont levées ;
-- l'équipe l'a estimée en Story Points.
+- l'équipe l'a estimée en Story Points ;
+- elle a été revue en « Three Amigos » (Product Owner, concepteur, développeur référent).
 
 ## 3. Modèle de données
 
@@ -435,13 +438,13 @@ DELIVERED, COLLECTED, CANCELLED et EXPIRED sont des états finaux.
 | ID | Exigence | Vérification |
 |---|---|---|
 | NF1 | Minimisation : seuls le nom, l'e-mail, l'adresse (en cas de livraison) et le téléphone (facultatif) sont collectés. | Revue du modèle (3.2) |
-| NF2 | Les mots de passe sont hachés avec bcrypt et limités à 72 octets. | Revue de code, test T23 |
+| NF2 | Les mots de passe sont hachés avec bcrypt et limités à 72 octets. | Revue de code, TEST_US04_001 |
 | NF3 | Tous les échanges passent en HTTPS. | Scan de configuration |
 | NF4 | Aucune donnée bancaire n'est stockée ni journalisée : le prestataire de paiement les traite. | Revue du modèle et des journaux |
 | NF5 | Aucun traceur soumis à consentement en MVP (CC4). | Audit des cookies |
-| NF6 | Droit à l'effacement : le compte est anonymisé (nom, e-mail, téléphone, adresses) et les commandes sont conservées pour la comptabilité. | Test T24 |
+| NF6 | Droit à l'effacement : le compte est anonymisé (nom, e-mail, téléphone, adresses) et les commandes sont conservées pour la comptabilité. | TEST_NF06_001 |
 | NF7 | Les comptes inactifs depuis 3 ans sont purgés (CC10). Les pièces comptables sont conservées 10 ans. | Tâche planifiée testée |
-| NF8 | Un client ne voit que ses commandes et ses adresses, un vendeur que les commandes de sa boutique, et seules les routes d'administration exigent le rôle ADMIN. | Tests T20, T21, T32, T33, T36 |
+| NF8 | Un client ne voit que ses commandes et ses adresses, un vendeur que les commandes de sa boutique, et seules les routes d'administration exigent le rôle ADMIN. | TEST_US11_001, TEST_US10_004, TEST_US09_001, TEST_US06_004, TEST_US24_001 |
 
 #### Performance et accessibilité
 
@@ -449,7 +452,7 @@ DELIVERED, COLLECTED, CANCELLED et EXPIRED sont des états finaux.
 |---|---|---|
 | NF9 | La recherche de produits répond en moins de 300 ms en moyenne pour 50 requêtes par seconde. | Test de charge |
 | NF10 | Le site supporte 1 000 utilisateurs connectés en même temps sans erreur serveur. | Test de montée en charge |
-| NF11 | Le parcours d'achat respecte le niveau AA du RGAA : contraste d'au moins 4,5:1, libellés et `aria-label`, navigation complète au clavier. | Audit d'accessibilité, test T25 |
+| NF11 | Le parcours d'achat respecte le niveau AA du RGAA : contraste d'au moins 4,5:1, libellés et `aria-label`, navigation complète au clavier. | Audit d'accessibilité, TEST_NF11_001 |
 
 ## 4. Contrat d'API
 
@@ -498,59 +501,76 @@ Conventions :
 
 ## 5. Plan de tests
 
-Niveaux :
+Le plan de tests de recette (UAT) rassemble les scénarios qui valident que le produit développé est conforme aux spécifications. Il est rédigé avant le développement, à partir des critères d'acceptation (Specification by Example), et exécuté en recette par l'équipe QA et les utilisateurs clés.
 
-- U (unitaire) : domaine et règles métier ;
-- I (intégration) : API et base de données ;
-- E2E (de bout en bout) : parcours dans le navigateur.
+Chaque scénario suit le même format : un identifiant lié à la User Story (`TEST_US07_001`) ou à l'exigence non fonctionnelle (`TEST_NF06_001`), un titre, des prérequis, des données de test, des étapes de reproduction et un résultat attendu observable. Les scénarios techniques (notifications du prestataire, concurrence, contrôles d'accès) s'exécutent directement sur l'API.
 
-| ID | Exigence | Type | Niveau | Préconditions | Action | Résultat attendu |
-|---|---|---|---|---|---|---|
-| T01 | US01 | Nominal | I | 3 produits publiés, dont 1 contenant « jaune » | `GET /products?q=jaune` | 200, 1 résultat |
-| T02 | US01, RG2 | Erreur | I | 1 produit en attente de modération | Recherche de ce produit | Le produit n'apparaît pas |
-| T03 | US02 | Alternatif | I | Produits vivants et objets | `GET /products?nature=LIVE` | Seuls les canards vivants |
-| T04 | US03 | Erreur | I | | `GET /products/{id inconnu}` | 404 |
-| T05 | US05 | Nominal | I | Client connecté, produit en stock | `POST /cart/items` (quantité 2) | 201, total égal à 2 fois le prix TTC |
-| T06 | US05, RG1 | Erreur | I | Panier contenant un produit du vendeur A | Ajout d'un produit du vendeur B | 409 `CART_SINGLE_SELLER` |
-| T07 | US05 | Erreur | I | Client connecté | Ajout avec une quantité de 0 | 400 |
-| T08 | US05, RG2 | Erreur | I | Produit avec un stock de 1 | Ajout avec une quantité de 3 | 422 `INSUFFICIENT_STOCK` |
-| T09 | US06 | Nominal | I | Panier d'objets, adresse en France enregistrée | `POST /orders` en DELIVERY avec cette adresse | 201, statut PENDING_PAYMENT, frais de livraison inclus |
-| T10 | US06, RG3 | Erreur | I | Panier contenant un canard vivant | `POST /orders` en DELIVERY | 422 `LIVE_DUCK_PICKUP_ONLY` |
-| T11 | US06, RG4 | Erreur | I | Client connecté | `POST /me/addresses` avec une adresse en Belgique | 400 |
-| T12 | US07 | Nominal | I | Commande PENDING_PAYMENT | Webhook « paiement réussi » signé | Commande PAID, stock décompté |
-| T13 | US07 | Alternatif | I | Commande PENDING_PAYMENT | Webhook « paiement refusé » | Statut inchangé, nouvel essai possible |
-| T14 | US07, RG5 | Erreur | U | Commande créée il y a 30 minutes | Tâche d'expiration | Commande EXPIRED, stock libéré |
-| T15 | US07, RG6 | Cas limite | I | Commande PAID | Même webhook rejoué | Aucun nouveau paiement, statut inchangé |
-| T16 | US07, RG6 | Erreur | I | Commande PENDING_PAYMENT | Webhook avec une signature invalide | 400, statut inchangé |
-| T17 | US10 | Nominal | I | Commande PAID en DELIVERY | `POST /seller/orders/{id}/ship` avec un numéro de suivi | Commande SHIPPED |
-| T18 | US10, RG8 | Erreur | U | Commande DELIVERED | Transition vers CANCELLED | Exception de transition, 409 côté API |
-| T19 | US13 | Nominal | I | Commande PAID | `POST /seller/orders/{id}/cancel` | Commande CANCELLED, paiement REFUNDED, stock rendu |
-| T20 | NF8 | Sécurité | I | Commande du client A | Le client B appelle `GET /orders/{id}` | 403 |
-| T21 | NF8 | Sécurité | I | Commande du vendeur A | Le vendeur B appelle `ship` | 403 |
-| T22 | RG5 | Concurrence | I | Produit avec un stock de 1 | Deux `POST /orders` simultanés | Un 201 et un 422, stock jamais négatif |
-| T23 | NF2 | Sécurité | U | | Inscription | Mot de passe stocké haché, jamais en clair |
-| T24 | NF6 | RGPD | I | Client avec 2 commandes | Suppression du compte | Données personnelles anonymisées, commandes conservées |
-| T25 | NF11 | Accessibilité | E2E | | Parcours d'achat complet au clavier | Toutes les étapes accessibles, libellés lus par le lecteur d'écran |
-| T26 | US07, RG7 | Nominal | U | 2 lignes d'une catégorie à taux A et 1 ligne d'une catégorie à taux B | Calcul des totaux | TVA de chaque ligne arrondie au centime, total TTC exact |
-| T27 | Parcours | Nominal | E2E | Vendeur et produit publiés | Rechercher, ajouter, commander, payer, expédier, confirmer | Commande DELIVERED |
-| T28 | US12, RG10 | Alternatif | U | Commande SHIPPED depuis 14 jours, sans confirmation | Tâche planifiée | Commande DELIVERED, versement au vendeur |
-| T29 | US10, RG11 | Erreur | U | Commande READY_FOR_PICKUP depuis 14 jours | Tâche planifiée | Commande CANCELLED, remboursement, stock rendu |
-| T30 | US22, RG12 | Erreur | I | Commande SHIPPED | `POST /admin/orders/{id}/declare-lost` | Commande CANCELLED, paiement REFUNDED |
-| T31 | US07, RG13 | Cas limite | I | Panier valide | Deux `POST /orders` avec la même `Idempotency-Key` | Une seule commande, la seconde réponse renvoie la même (200) |
-| T32 | NF8 | Sécurité | I | Client connecté | `GET /seller/orders` | 403 |
-| T33 | US06, RG4 | Sécurité | I | Adresse appartenant au client B | Le client A appelle `POST /orders` avec cette adresse | 404 |
-| T34 | US23 | Nominal | I | Client connecté sans boutique | `POST /seller/shop` | 201, boutique au statut PENDING |
-| T35 | US23 | Erreur | I | Client possédant déjà une boutique | `POST /seller/shop` | 409 |
-| T36 | US24, NF8 | Sécurité | I | Client connecté | `POST /admin/sellers/{id}/review` | 403 |
-| T37 | US25, RG14 | Erreur | I | Vendeur dont la boutique est PENDING | `POST /seller/products` | 403 |
-| T38 | US25, RG14 | Nominal | I | Vendeur dont la boutique est APPROVED | `POST /seller/products` | 201, produit PENDING_REVIEW, absent de la recherche |
-| T39 | US26, RG2 | Nominal | I | Produit PENDING_REVIEW | L'administrateur le publie | Produit PUBLISHED, visible dans la recherche |
-| T40 | US27 | Erreur | I | Catégorie « Canards vivants » existante | `POST /admin/categories` avec le même nom | 409 |
+### 5.1 Couverture
 
-### Definition of Done
+| Type | Scénarios |
+|---|---|
+| Nominal (chemin standard) | 11 |
+| Alternatif (chemin secondaire valide) | 3 |
+| Erreur | 15 |
+| Cas limite | 2 |
+| Sécurité | 6 |
+| Concurrence, RGPD, accessibilité | 3 |
+| **Total** | **40** |
+
+### 5.2 Scénarios de recette
+
+<div class="tests" markdown="1">
+
+| ID | Exigence | Type | Titre | Prérequis | Données de test | Étapes | Résultat attendu |
+|---|---|---|---|---|---|---|---|
+| TEST_US01_001 | US01 | Nominal | Rechercher un canard par mot-clé | 3 produits publiés, dont « Canard jaune » | Mot-clé : « jaune » | 1. Ouvrir la recherche.<br>2. Saisir « jaune ».<br>3. Valider. | Un seul résultat, « Canard jaune », avec son prix TTC. L'API répond 200. |
+| TEST_US01_002 | US01, RG2 | Erreur | Un produit non modéré reste invisible | Produit « Canard bleu » en attente de modération | Mot-clé : « bleu » | 1. Rechercher « bleu ». | Aucun résultat. |
+| TEST_US02_001 | US02 | Alternatif | Filtrer sur les canards vivants | Produits vivants et objets publiés | Filtre : canards vivants | 1. Ouvrir la recherche.<br>2. Cocher « Canards vivants ». | Seuls les canards vivants s'affichent. |
+| TEST_US03_001 | US03 | Erreur | Fiche d'un produit inexistant | Aucun | Identifiant de produit inconnu | 1. Ouvrir la fiche avec cet identifiant. | Page « Produit introuvable ». L'API répond 404 au format problem+json. |
+| TEST_US04_001 | US04, NF2 | Sécurité | Le mot de passe est stocké haché | Aucun compte avec cet e-mail | E-mail : client@test.fr<br>Mot de passe : « Canard2026!secret » | 1. Créer un compte avec ces données.<br>2. Lire la ligne créée en base. | Compte créé (201). La colonne `mot_de_passe` contient une empreinte bcrypt, jamais le mot de passe en clair. |
+| TEST_US05_001 | US05 | Nominal | Ajouter un produit au panier | Client connecté. « Canard jaune » à 12.00 €, 5 en stock | Quantité : 2 | 1. Ouvrir la fiche « Canard jaune ».<br>2. Choisir la quantité 2.<br>3. Cliquer sur « Ajouter au panier ». | Le panier contient 2 « Canard jaune » pour 24.00 €. |
+| TEST_US05_002 | US05, RG1 | Erreur | Produit d'un autre vendeur refusé | Panier contenant un produit du vendeur A | Produit du vendeur B | 1. Ouvrir la fiche d'un produit du vendeur B.<br>2. Cliquer sur « Ajouter au panier ». | Message « Le panier contient déjà des produits d'un autre vendeur ». Panier inchangé. API : 409 `CART_SINGLE_SELLER`. |
+| TEST_US05_003 | US05 | Erreur | Quantité nulle refusée | Client connecté | Quantité : 0 | 1. Saisir la quantité 0.<br>2. Cliquer sur « Ajouter au panier ». | Message d'erreur sur le champ quantité. Panier inchangé. API : 400. |
+| TEST_US05_004 | US05, RG2 | Erreur | Quantité supérieure au stock | Produit avec 1 exemplaire en stock | Quantité : 3 | 1. Saisir la quantité 3.<br>2. Cliquer sur « Ajouter au panier ». | Message « Stock insuffisant ». API : 422 `INSUFFICIENT_STOCK`. |
+| TEST_US06_001 | US06 | Nominal | Commander en livraison | Panier de canards en plastique. Adresse en France enregistrée | Mode : livraison<br>Adresse : 10 rue de la Mare, 75011 Paris | 1. Valider le panier.<br>2. Choisir « Livraison » et l'adresse.<br>3. Cliquer sur « Payer ». | Redirection vers le paiement. Commande « En attente de paiement », frais de livraison inclus. API : 201. |
+| TEST_US06_002 | US06, RG3 | Erreur | Pas de livraison pour un canard vivant | Panier contenant un canard vivant | Mode : livraison | 1. Valider le panier.<br>2. Tenter de choisir « Livraison ». | Seul « Retrait chez le vendeur » est proposé. API : 422 `LIVE_DUCK_PICKUP_ONLY`. |
+| TEST_US06_003 | US06, RG4 | Erreur | Adresse hors de France refusée | Client connecté | Adresse : 1000 Bruxelles, Belgique | 1. Ouvrir « Mes adresses ».<br>2. Saisir l'adresse.<br>3. Enregistrer. | Message « Livraison en France uniquement ». API : 400. |
+| TEST_US06_004 | US06, RG4, NF8 | Sécurité | Adresse d'un autre client refusée | Adresse appartenant au client B | Identifiant de cette adresse | 1. Connecté en client A, appeler `POST /orders` avec cette adresse. | 404. Aucune commande créée. |
+| TEST_US06_005 | US06, RG5 | Concurrence | Deux clients pour le dernier canard | 1 exemplaire en stock, dans le panier de deux clients | Deux requêtes simultanées | 1. Envoyer en même temps deux `POST /orders`. | Une commande créée (201), l'autre refusée (422). Le stock n'est jamais négatif. |
+| TEST_US07_001 | US07 | Nominal | Paiement accepté | Commande « En attente de paiement » de 24.90 € | Carte de test acceptée | 1. Payer avec la carte de test.<br>2. Revenir sur la page de la commande. | Commande « Payée », stock décompté, commande visible chez le vendeur. |
+| TEST_US07_002 | US07 | Alternatif | Carte refusée puis nouvel essai | Commande « En attente de paiement » depuis 5 minutes | Carte refusée, puis carte acceptée | 1. Payer avec la carte refusée.<br>2. Relancer le paiement avec la carte acceptée. | Message de refus, puis commande « Payée ». Un seul paiement réussi enregistré. |
+| TEST_US07_003 | US07, RG5 | Erreur | Délai de paiement dépassé | Commande non payée, créée il y a 30 minutes | Aucune | 1. Lancer la tâche d'expiration. | Commande « Expirée », stock remis en vente. |
+| TEST_US07_004 | US07, RG6 | Cas limite | Notification de paiement rejouée | Commande « Payée » | Même événement du prestataire, renvoyé | 1. Rejouer la notification sur `POST /webhooks/payments`. | 200. Aucun nouveau paiement, statut inchangé. |
+| TEST_US07_005 | US07, RG6 | Erreur | Notification falsifiée | Commande « En attente de paiement » | Signature invalide | 1. Envoyer la notification avec une fausse signature. | 400. Statut inchangé. |
+| TEST_US07_006 | US07, RG7 | Nominal | Calcul des totaux et de la TVA | 2 lignes d'une catégorie au taux A, 1 ligne d'une catégorie au taux B | Prix et taux de test | 1. Créer la commande. | TVA de chaque ligne arrondie au centime. Total TTC égal à la somme des lignes plus les frais. |
+| TEST_US07_007 | US07, RG13 | Cas limite | Double-clic sur « Payer » | Panier valide | Même `Idempotency-Key` envoyée deux fois | 1. Envoyer deux fois `POST /orders` avec la même clé. | Une seule commande. La seconde réponse (200) renvoie la même commande. |
+| TEST_US09_001 | US09, NF8 | Sécurité | Un client n'accède pas à l'espace vendeur | Client connecté sans boutique | Aucune | 1. Appeler `GET /seller/orders`. | 403. |
+| TEST_US10_001 | US10 | Nominal | Déclarer une expédition | Commande « Payée » en livraison | Transporteur : Colissimo<br>Suivi : 6A12345678 | 1. Ouvrir la commande côté vendeur.<br>2. Saisir le transporteur et le suivi.<br>3. Cliquer sur « Expédier ». | Commande « Expédiée ». Le client voit le numéro de suivi. |
+| TEST_US10_002 | US10, RG8 | Erreur | Transition de statut interdite | Commande « Livrée » | Aucune | 1. Tenter d'annuler la commande. | Refus : exception de transition dans le domaine, 409 côté API. |
+| TEST_US10_003 | US10, RG11 | Erreur | Retrait non effectué sous 14 jours | Commande « Prête au retrait » depuis 14 jours | Aucune | 1. Lancer la tâche planifiée. | Commande « Annulée », client remboursé, stock rendu. |
+| TEST_US10_004 | US10, NF8 | Sécurité | Un vendeur ne traite pas la commande d'un autre | Commande du vendeur A | Connecté en vendeur B | 1. Appeler `POST /seller/orders/{id}/ship`. | 403. Commande inchangée. |
+| TEST_US11_001 | US11, NF8 | Sécurité | Un client ne voit pas la commande d'un autre | Commande du client A | Connecté en client B | 1. Ouvrir la commande du client A. | 403. Aucune donnée affichée. |
+| TEST_US12_001 | US12, RG10 | Alternatif | Confirmation automatique après 14 jours | Commande « Expédiée » depuis 14 jours, sans confirmation | Aucune | 1. Lancer la tâche planifiée. | Commande « Livrée », versement au vendeur déclenché. |
+| TEST_US13_001 | US13 | Nominal | Le vendeur annule une commande payée | Commande « Payée » | Motif : « Canard indisponible » | 1. Ouvrir la commande côté vendeur.<br>2. Saisir le motif.<br>3. Cliquer sur « Annuler ». | Commande « Annulée », paiement « Remboursé », stock rendu, client prévenu. |
+| TEST_US22_001 | US22, RG12 | Erreur | Colis déclaré perdu | Commande « Expédiée » | Aucune | 1. Connecté en administrateur, ouvrir la commande.<br>2. Cliquer sur « Déclarer perdu ». | Commande « Annulée », paiement « Remboursé ». |
+| TEST_US23_001 | US23 | Nominal | Ouvrir sa boutique | Client connecté sans boutique | Nom : « Les Canards de Léa »<br>Tarif de livraison : 4.90 €<br>Ville de retrait : Nancy | 1. Ouvrir « Devenir vendeur ».<br>2. Remplir le formulaire.<br>3. Valider. | Boutique créée « En attente de validation ». API : 201. |
+| TEST_US23_002 | US23 | Erreur | Deuxième boutique refusée | Client possédant déjà une boutique | Même formulaire | 1. Valider le formulaire. | Message « Vous avez déjà une boutique ». API : 409. |
+| TEST_US24_001 | US24, NF8 | Sécurité | Un client ne valide pas de boutique | Client connecté | Aucune | 1. Appeler `POST /admin/sellers/{id}/review`. | 403. |
+| TEST_US25_001 | US25, RG14 | Nominal | Publier un produit | Vendeur dont la boutique est validée | Titre : « Canard jaune »<br>Prix : 12.00 €, stock : 5<br>Catégorie : Canards en plastique | 1. Ouvrir « Publier un produit ».<br>2. Remplir le formulaire.<br>3. Valider. | Produit créé « En attente de modération », absent de la recherche. API : 201. |
+| TEST_US25_002 | US25, RG14 | Erreur | Publication sans boutique validée | Vendeur dont la boutique est en attente | Même formulaire | 1. Valider le formulaire. | Message « Votre boutique doit être validée ». API : 403. |
+| TEST_US26_001 | US26, RG2 | Nominal | Publier un produit après modération | Produit « En attente de modération » | Décision : publier | 1. Connecté en administrateur, ouvrir le produit.<br>2. Cliquer sur « Publier ». | Produit « Publié », visible dans la recherche. |
+| TEST_US27_001 | US27 | Erreur | Catégorie en double refusée | Catégorie « Canards vivants » existante | Nom : « Canards vivants » | 1. Créer une catégorie avec ce nom. | Message « Une catégorie porte déjà ce nom ». API : 409. |
+| TEST_NF06_001 | NF6 | RGPD | Droit à l'effacement | Client avec 2 commandes | Aucune | 1. Ouvrir « Mon compte ».<br>2. Cliquer sur « Supprimer mon compte ».<br>3. Confirmer. | Nom, e-mail, téléphone et adresses anonymisés. Les 2 commandes restent pour la comptabilité. |
+| TEST_NF11_001 | NF11 | Accessibilité | Parcours d'achat au clavier | Produit publié | Lecteur d'écran activé | 1. Rechercher, ajouter au panier et commander sans souris. | Toutes les étapes sont atteignables au clavier, et chaque champ est annoncé par le lecteur d'écran. |
+| TEST_PARCOURS_001 | US01 à US12 | Nominal | Parcours d'achat complet | Vendeur validé, produit publié | Client de test, carte acceptée | 1. Rechercher, ajouter au panier, commander.<br>2. Payer.<br>3. Le vendeur expédie.<br>4. Le client confirme la réception. | Commande « Livrée », vendeur payé. |
+
+</div>
+
+### 5.3 Definition of Done
 
 Une User Story est terminée quand :
 
+- ses scénarios du plan de tests de recette (5.2) passent sans anomalie bloquante ;
 - tous ses critères d'acceptation Gherkin passent ;
 - ses tests unitaires et d'intégration sont écrits et passent en intégration continue ;
 - les cas d'erreur du contrat d'API sont testés (400, 401, 403, 404, 409, 422 selon la route) ;
@@ -560,7 +580,20 @@ Une User Story est terminée quand :
 - aucun test existant n'est cassé ;
 - les exigences RGPD et d'accessibilité concernées sont vérifiées ;
 - la story est déployée en recette et validée par le Product Owner ;
-- la documentation (contrat d'API, README) est à jour.
+- la documentation (contrat d'API, README, ADR concernés) est à jour.
+
+## Annexe : décisions d'architecture (ADR)
+
+Les décisions techniques structurantes sont tracées dans le dossier [`adr/`](adr/) du dépôt, au format MADR.
+
+| ADR | Décision | Statut |
+|---|---|---|
+| [ADR 001](adr/ADR-001-postgresql.md) | Base relationnelle PostgreSQL | Accepté |
+| [ADR 002](adr/ADR-002-rest-openapi.md) | API REST décrite en OpenAPI 3 plutôt que GraphQL | Accepté |
+| [ADR 003](adr/ADR-003-rgpd.md) | Stratégie RGPD : minimisation, aucun traceur, anonymisation | Accepté |
+| [ADR 004](adr/ADR-004-un-vendeur-par-commande.md) | Une commande ne concerne qu'un seul vendeur, et la plateforme encaisse | Proposé, à valider avec le client |
+
+Avant le développement, le dossier est relu en « Three Amigos » (Product Owner, concepteur, développeur référent) pour lever les dernières zones d'ombre.
 
 ---
 
