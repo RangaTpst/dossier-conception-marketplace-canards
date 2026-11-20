@@ -1,0 +1,35 @@
+flowchart TD
+    I(( )):::initial --> A[Valider le panier]
+    A --> B{Client connecté ?}
+    B -- "[non]" --> B1[Rediriger vers la connexion ou l'inscription]:::err --> B
+    B -- "[oui]" --> C{Le panier contient-il un canard vivant ?}
+    C -- "[oui]" --> C1[Imposer le retrait chez le vendeur]
+    C -- "[non]" --> C2[Choisir la livraison ou le retrait]
+    C2 --> D{Livraison choisie ?}
+    D -- "[oui]" --> D1{Adresse en France valide ?}
+    D1 -- "[non]" --> D2[Afficher l'erreur d'adresse]:::err --> D1
+    D1 -- "[oui]" --> E
+    D -- "[non]" --> E
+    C1 --> E{Stock suffisant pour chaque article ?}
+    E -- "[non]" --> E1[Afficher les articles indisponibles]:::err --> F0((( ))):::final
+    E -- "[oui]" --> F[Créer la commande En attente de paiement et réserver le stock 30 min]
+    F --> G[Rediriger vers le prestataire de paiement]
+    G --> H{Paiement accepté ?}
+    H -- "[non]" --> H1{Délai de 30 min dépassé ?}
+    H1 -- "[non]" --> H2[Afficher le refus et proposer un nouvel essai]:::err --> G
+    H1 -- "[oui]" --> H3[Passer la commande à Expirée et libérer le stock]:::err --> F1((( ))):::final
+    H -- "[oui]" --> J[Passer la commande à Payée et notifier le vendeur]
+    J --> K{Le vendeur peut-il honorer la commande ?}
+    K -- "[non]" --> K1[Annuler la commande et rembourser le client]:::err --> F2((( ))):::final
+    K -- "[oui]" --> L{Mode de remise ?}
+    L -- "[livraison]" --> M[Expédier et saisir le numéro de suivi]
+    M --> N[Le client confirme la réception]
+    N --> P[Passer la commande à Livrée]
+    L -- "[retrait]" --> Q[Préparer la commande pour le retrait]
+    Q --> R[Le vendeur confirme la remise]
+    R --> S[Passer la commande à Retirée]
+    P --> F3((( ))):::final
+    S --> F3
+    classDef err fill:#ffd9dc,stroke:#c0392b,color:#000
+    classDef initial fill:#000,stroke:#000
+    classDef final fill:#000,stroke:#fff,stroke-width:2px

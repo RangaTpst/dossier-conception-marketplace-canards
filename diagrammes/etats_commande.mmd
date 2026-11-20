@@ -1,0 +1,15 @@
+stateDiagram-v2
+    direction LR
+    [*] --> PENDING_PAYMENT : Créer la commande
+    PENDING_PAYMENT --> PAID : Paiement réussi
+    PENDING_PAYMENT --> EXPIRED : 30 min sans paiement
+    PENDING_PAYMENT --> CANCELLED : Annulation par le client
+    PAID --> SHIPPED : Expédition (livraison)
+    PAID --> READY_FOR_PICKUP : Préparation terminée (retrait)
+    PAID --> CANCELLED : Annulation par le vendeur, avec remboursement
+    SHIPPED --> DELIVERED : Réception confirmée par le client
+    READY_FOR_PICKUP --> COLLECTED : Remise confirmée par le vendeur
+    EXPIRED --> [*]
+    CANCELLED --> [*]
+    DELIVERED --> [*]
+    COLLECTED --> [*]

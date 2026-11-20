@@ -1,0 +1,884 @@
+openapi: 3.0.3
+info:
+  title: Marketplace Canards API
+  version: 1.0.0
+  description: >
+    Contrat d'API de la fonctionnalité clé « Acheter un canard » (MVP).
+    Une commande ne concerne qu'un seul vendeur. La livraison est limitée à la
+    France et les canards vivants se retirent uniquement chez le vendeur. Les
+    montants sont en euros TTC, avec deux décimales, et sont toujours calculés
+    par le serveur.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Environnement de développement
+tags:
+  - name: Catalogue
+    description: Recherche et consultation des produits
+  - name: Authentification
+    description: Inscription et connexion
+  - name: Panier
+    description: Panier du client, limité à un seul vendeur
+  - name: Commandes
+    description: Commandes côté client
+  - name: Vendeur
+    description: Traitement des commandes par le vendeur
+  - name: Intégrations
+    description: Notifications du prestataire de paiement
+paths:
+  /categories:
+    get:
+      tags: [Catalogue]
+      summary: Lister les catégories (US02)
+      operationId: listCategories
+      security: []
+      responses:
+        '200':
+          description: Liste des catégories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+  /products:
+    get:
+      tags: [Catalogue]
+      summary: Rechercher des produits publiés (US01, US02)
+      operationId: searchProducts
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: nature
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ProductNature'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Page de résultats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /products/{productId}:
+    get:
+      tags: [Catalogue]
+      summary: Consulter la fiche d'un produit (US03)
+      operationId: getProduct
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Fiche produit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auth/register:
+    post:
+      tags: [Authentification]
+      summary: Créer un compte client (US04)
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Adresse e-mail déjà utilisée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_ALREADY_USED
+                message: Cette adresse e-mail est déjà utilisée.
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Se connecter (US04)
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 150
+                password:
+                  type: string
+                  format: password
+                  maxLength: 72
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Identifiants invalides (message volontairement générique)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cart:
+    get:
+      tags: [Panier]
+      summary: Consulter son panier
+      operationId: getCart
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Panier avec le total calculé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /cart/items:
+    post:
+      tags: [Panier]
+      summary: Ajouter un produit au panier (US05)
+      description: Tous les produits du panier doivent appartenir au même vendeur (RG1).
+      operationId: addCartItem
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCartItemRequest'
+      responses:
+        '201':
+          description: Produit ajouté, panier mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Le panier contient déjà des produits d'un autre vendeur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CART_SINGLE_SELLER
+                message: Votre panier contient déjà des produits d'un autre vendeur.
+        '422':
+          description: Produit non publié ou stock insuffisant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INSUFFICIENT_STOCK
+                message: Stock insuffisant pour ce produit.
+  /cart/items/{itemId}:
+    delete:
+      tags: [Panier]
+      summary: Retirer un produit du panier
+      operationId: removeCartItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Panier mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /orders:
+    post:
+      tags: [Commandes]
+      summary: Valider le panier et créer la commande (US06, US07)
+      description: >
+        Contrôle le stock, le réserve pendant 30 minutes, calcule les totaux et
+        renvoie l'URL de paiement. Un panier contenant un canard vivant impose
+        le mode PICKUP (RG3).
+      operationId: createOrder
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Commande créée en attente de paiement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Panier vide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMPTY_CART
+                message: Votre panier est vide.
+        '422':
+          description: Stock insuffisant ou livraison demandée pour un canard vivant. Une adresse hors France est rejetée en 400 par le schéma.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: LIVE_DUCK_PICKUP_ONLY
+                message: Les canards vivants se retirent uniquement chez le vendeur.
+    get:
+      tags: [Commandes]
+      summary: Lister ses commandes (US11)
+      operationId: listMyOrders
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Commandes du client, de la plus récente à la plus ancienne
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders/{orderId}:
+    get:
+      tags: [Commandes]
+      summary: Consulter une de ses commandes (US11)
+      operationId: getOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Détail de la commande
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /orders/{orderId}/cancel:
+    post:
+      tags: [Commandes]
+      summary: Annuler sa commande avant le paiement
+      operationId: cancelOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderUpdated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /orders/{orderId}/confirm-receipt:
+    post:
+      tags: [Commandes]
+      summary: Confirmer la réception d'une commande livrée (US12)
+      operationId: confirmReceipt
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderUpdated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /webhooks/payments:
+    post:
+      tags: [Intégrations]
+      summary: Recevoir le résultat d'un paiement (US07)
+      description: >
+        La signature du prestataire est vérifiée. Un même événement reçu deux
+        fois n'est traité qu'une fois (RG6).
+      operationId: receivePaymentEvent
+      security: []
+      parameters:
+        - name: X-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Événement au format défini par le prestataire de paiement
+              additionalProperties: true
+      responses:
+        '200':
+          description: Événement pris en compte
+        '400':
+          description: Signature invalide ou événement mal formé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /seller/orders:
+    get:
+      tags: [Vendeur]
+      summary: Lister les commandes reçues (US09)
+      operationId: listSellerOrders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+      responses:
+        '200':
+          description: Commandes du vendeur connecté
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /seller/orders/{orderId}/ship:
+    post:
+      tags: [Vendeur]
+      summary: Déclarer l'expédition avec le numéro de suivi (US10)
+      operationId: shipOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [carrier, trackingNumber]
+              properties:
+                carrier:
+                  type: string
+                  maxLength: 50
+                  example: Colissimo
+                trackingNumber:
+                  type: string
+                  maxLength: 50
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /seller/orders/{orderId}/ready-for-pickup:
+    post:
+      tags: [Vendeur]
+      summary: Déclarer la commande prête au retrait (US10)
+      operationId: markReadyForPickup
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderUpdated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /seller/orders/{orderId}/collected:
+    post:
+      tags: [Vendeur]
+      summary: Confirmer la remise au client lors du retrait (US10)
+      operationId: confirmCollected
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderUpdated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+  /seller/orders/{orderId}/cancel:
+    post:
+      tags: [Vendeur]
+      summary: Annuler une commande payée et rembourser le client (US13)
+      operationId: sellerCancelOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 300
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton JWT. Rôles CLIENT, VENDEUR ou ADMIN.
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    OrderUpdated:
+      description: Commande mise à jour
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Order'
+    BadRequest:
+      description: Paramètres invalides ou manquants
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Authentification absente ou invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Ressource appartenant à un autre utilisateur ou rôle insuffisant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidTransition:
+      description: Transition de statut interdite par la machine à états
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_STATE_TRANSITION
+            message: Impossible de passer de DELIVERED à CANCELLED.
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    Amount:
+      type: number
+      format: double
+      minimum: 0
+      example: 24.9
+    ProductNature:
+      type: string
+      enum: [LIVE, OBJECT]
+      description: LIVE pour un canard vivant, OBJECT pour un canard en plastique ou un objet
+    OrderStatus:
+      type: string
+      enum:
+        - PENDING_PAYMENT
+        - PAID
+        - SHIPPED
+        - READY_FOR_PICKUP
+        - DELIVERED
+        - COLLECTED
+        - CANCELLED
+        - EXPIRED
+    DeliveryMode:
+      type: string
+      enum: [DELIVERY, PICKUP]
+    Category:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 50
+    SellerSummary:
+      type: object
+      required: [id, shopName, pickupCity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        shopName:
+          type: string
+          maxLength: 100
+        pickupCity:
+          type: string
+          maxLength: 100
+        shippingFee:
+          $ref: '#/components/schemas/Amount'
+    Product:
+      type: object
+      required: [id, title, nature, priceTtc, stock, category, seller]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+        nature:
+          $ref: '#/components/schemas/ProductNature'
+        priceTtc:
+          $ref: '#/components/schemas/Amount'
+        stock:
+          type: integer
+          minimum: 0
+        category:
+          $ref: '#/components/schemas/Category'
+        seller:
+          $ref: '#/components/schemas/SellerSummary'
+    ProductPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 150
+        phone:
+          type: string
+          description: Facultatif (minimisation des données)
+          pattern: '^\+?[0-9 ]{10,20}$'
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 72
+    AuthResponse:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: Jeton JWT
+    AddCartItemRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+    CartItem:
+      type: object
+      required: [id, productId, title, quantity, unitPriceTtc, lineTotalTtc]
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        unitPriceTtc:
+          $ref: '#/components/schemas/Amount'
+        lineTotalTtc:
+          $ref: '#/components/schemas/Amount'
+    Cart:
+      type: object
+      required: [id, items, totalTtc]
+      properties:
+        id:
+          type: string
+          format: uuid
+        seller:
+          $ref: '#/components/schemas/SellerSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        totalTtc:
+          $ref: '#/components/schemas/Amount'
+    Address:
+      type: object
+      required: [recipient, line1, postalCode, city, country]
+      properties:
+        recipient:
+          type: string
+          maxLength: 100
+        line1:
+          type: string
+          maxLength: 150
+        line2:
+          type: string
+          maxLength: 150
+        postalCode:
+          type: string
+          pattern: '^[0-9]{5}$'
+        city:
+          type: string
+          maxLength: 100
+        country:
+          type: string
+          enum: [FR]
+    CreateOrderRequest:
+      type: object
+      required: [deliveryMode]
+      properties:
+        deliveryMode:
+          $ref: '#/components/schemas/DeliveryMode'
+        address:
+          $ref: '#/components/schemas/Address'
+      description: L'adresse est obligatoire si deliveryMode vaut DELIVERY (RG4).
+    CreateOrderResponse:
+      type: object
+      required: [order, paymentUrl]
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+        paymentUrl:
+          type: string
+          format: uri
+    OrderLine:
+      type: object
+      required: [id, productId, title, quantity, unitPriceTtc, vatRate]
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        unitPriceTtc:
+          $ref: '#/components/schemas/Amount'
+        vatRate:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          example: 0.2
+    Order:
+      type: object
+      required: [id, number, status, deliveryMode, seller, lines, shippingFee, totalVat, totalTtc, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          example: CMD-2026-000123
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        deliveryMode:
+          $ref: '#/components/schemas/DeliveryMode'
+        seller:
+          $ref: '#/components/schemas/SellerSummary'
+        address:
+          $ref: '#/components/schemas/Address'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        shippingFee:
+          $ref: '#/components/schemas/Amount'
+        totalVat:
+          $ref: '#/components/schemas/Amount'
+        totalTtc:
+          $ref: '#/components/schemas/Amount'
+        carrier:
+          type: string
+        trackingNumber:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time

@@ -1,0 +1,55 @@
+flowchart LR
+    Utilisateurs["<b>Utilisateurs</b><hr/><u>id</u><br/>nom<br/>email<br/>telephone<br/>mot_de_passe_hash<br/>role<br/>actif<br/>cree_le"]:::ent
+    Vendeurs["<b>Vendeurs</b><hr/><u>id</u><br/>nom_boutique<br/>siret<br/>statut<br/>frais_livraison<br/>ville_retrait<br/>cree_le"]:::ent
+    Categories["<b>Categories</b><hr/><u>id</u><br/>nom<br/>taux_tva"]:::ent
+    Produits["<b>Produits</b><hr/><u>id</u><br/>titre<br/>description<br/>nature<br/>prix_ttc<br/>stock<br/>statut_moderation<br/>cree_le"]:::ent
+    Paniers["<b>Paniers</b><hr/><u>id</u><br/>maj_le"]:::ent
+    LignesPanier["<b>Lignes_panier</b><hr/><u>id</u><br/>quantite"]:::ent
+    Adresses["<b>Adresses</b><hr/><u>id</u><br/>destinataire<br/>ligne1<br/>ligne2<br/>code_postal<br/>ville<br/>pays<br/>archivee"]:::ent
+    Commandes["<b>Commandes</b><hr/><u>id</u><br/>numero<br/>statut<br/>mode_remise<br/>frais_livraison<br/>total_tva<br/>total_ttc<br/>transporteur<br/>numero_suivi<br/>cree_le<br/>expire_le"]:::ent
+    LignesCommande["<b>Lignes_commande</b><hr/><u>id</u><br/>titre_produit<br/>quantite<br/>prix_unitaire_ttc<br/>taux_tva"]:::ent
+    Paiements["<b>Paiements</b><hr/><u>id</u><br/>montant<br/>statut<br/>reference_prestataire<br/>cree_le"]:::ent
+
+    Gerent(["Gèrent"]):::asso
+    Proposent(["Proposent"]):::asso
+    Classent(["Classent"]):::asso
+    Possedent(["Possèdent"]):::asso
+    Regroupent(["Regroupent"]):::asso
+    Designent(["Désignent"]):::asso
+    Enregistrent(["Enregistrent"]):::asso
+    Passent(["Passent"]):::asso
+    Recoivent(["Reçoivent"]):::asso
+    Desservent(["Desservent"]):::asso
+    Comportent(["Comportent"]):::asso
+    Concernent(["Concernent"]):::asso
+    Reglent(["Règlent"]):::asso
+
+    Utilisateurs ---|"0,1"| Gerent
+    Gerent ---|"1,1"| Vendeurs
+    Vendeurs ---|"0,n"| Proposent
+    Proposent ---|"1,1"| Produits
+    Categories ---|"0,n"| Classent
+    Classent ---|"1,1"| Produits
+    Utilisateurs ---|"0,1"| Possedent
+    Possedent ---|"1,1"| Paniers
+    Paniers ---|"0,n"| Regroupent
+    Regroupent ---|"1,1"| LignesPanier
+    Produits ---|"0,n"| Designent
+    Designent ---|"1,1"| LignesPanier
+    Utilisateurs ---|"0,n"| Enregistrent
+    Enregistrent ---|"1,1"| Adresses
+    Utilisateurs ---|"0,n"| Passent
+    Passent ---|"1,1"| Commandes
+    Vendeurs ---|"0,n"| Recoivent
+    Recoivent ---|"1,1"| Commandes
+    Adresses ---|"0,n"| Desservent
+    Desservent ---|"0,1"| Commandes
+    Commandes ---|"1,n"| Comportent
+    Comportent ---|"1,1"| LignesCommande
+    Produits ---|"0,n"| Concernent
+    Concernent ---|"1,1"| LignesCommande
+    Commandes ---|"0,n"| Reglent
+    Reglent ---|"1,1"| Paiements
+
+    classDef ent fill:#e8f0fe,stroke:#2f5fb3,color:#000
+    classDef asso fill:#fff3d6,stroke:#b5851a,color:#000

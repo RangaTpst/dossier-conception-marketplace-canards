@@ -1,0 +1,107 @@
+erDiagram
+    utilisateurs ||--o| vendeurs : "gerent"
+    vendeurs ||--o{ produits : "proposent"
+    categories ||--o{ produits : "classent"
+    utilisateurs ||--o| paniers : "possedent"
+    paniers ||--o{ lignes_panier : "regroupent"
+    produits ||--o{ lignes_panier : "designent"
+    utilisateurs ||--o{ adresses : "enregistrent"
+    utilisateurs ||--o{ commandes : "passent"
+    vendeurs ||--o{ commandes : "recoivent"
+    adresses |o--o{ commandes : "desservent"
+    commandes ||--|{ lignes_commande : "comportent"
+    produits ||--o{ lignes_commande : "concernent"
+    commandes ||--o{ paiements : "reglent"
+
+    utilisateurs {
+        UUID id PK
+        VARCHAR_100 nom
+        VARCHAR_150 email UK
+        VARCHAR_20 telephone
+        VARCHAR_255 mot_de_passe_hash
+        VARCHAR_20 role
+        BOOLEAN actif
+        TIMESTAMP cree_le
+    }
+    vendeurs {
+        UUID id PK
+        UUID utilisateur_id FK,UK
+        VARCHAR_100 nom_boutique
+        CHAR_14 siret
+        VARCHAR_20 statut
+        DECIMAL_10_2 frais_livraison
+        VARCHAR_100 ville_retrait
+        TIMESTAMP cree_le
+    }
+    categories {
+        UUID id PK
+        VARCHAR_50 nom UK
+        DECIMAL_4_3 taux_tva
+    }
+    produits {
+        UUID id PK
+        UUID vendeur_id FK
+        UUID categorie_id FK
+        VARCHAR_120 titre
+        TEXT description
+        VARCHAR_20 nature
+        DECIMAL_10_2 prix_ttc
+        INT stock
+        VARCHAR_20 statut_moderation
+        TIMESTAMP cree_le
+    }
+    paniers {
+        UUID id PK
+        UUID utilisateur_id FK,UK
+        TIMESTAMP maj_le
+    }
+    lignes_panier {
+        UUID id PK
+        UUID panier_id FK
+        UUID produit_id FK
+        INT quantite
+    }
+    adresses {
+        UUID id PK
+        UUID utilisateur_id FK
+        VARCHAR_100 destinataire
+        VARCHAR_150 ligne1
+        VARCHAR_150 ligne2
+        CHAR_5 code_postal
+        VARCHAR_100 ville
+        CHAR_2 pays
+        BOOLEAN archivee
+    }
+    commandes {
+        UUID id PK
+        VARCHAR_20 numero UK
+        UUID utilisateur_id FK
+        UUID vendeur_id FK
+        UUID adresse_id FK
+        VARCHAR_20 statut
+        VARCHAR_20 mode_remise
+        DECIMAL_10_2 frais_livraison
+        DECIMAL_10_2 total_tva
+        DECIMAL_10_2 total_ttc
+        VARCHAR_50 transporteur
+        VARCHAR_50 numero_suivi
+        TIMESTAMP cree_le
+        TIMESTAMP expire_le
+    }
+    lignes_commande {
+        UUID id PK
+        UUID commande_id FK
+        UUID produit_id FK
+        VARCHAR_120 titre_produit
+        INT quantite
+        DECIMAL_10_2 prix_unitaire_ttc
+        DECIMAL_4_3 taux_tva
+    }
+    paiements {
+        UUID id PK
+        UUID commande_id FK
+        DECIMAL_10_2 montant
+        VARCHAR_20 statut
+        VARCHAR_255 reference_prestataire UK
+        TIMESTAMP cree_le
+    }
